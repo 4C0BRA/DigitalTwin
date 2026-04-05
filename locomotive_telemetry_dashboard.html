@@ -1,0 +1,411 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.root { padding: 0.5rem 0; }
+.tabs { display: flex; gap: 8px; margin-bottom: 1.25rem; }
+.tab { padding: 8px 18px; font-size: 13px; font-weight: 500; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); cursor: pointer; background: var(--color-background-primary); color: var(--color-text-secondary); transition: all .15s; }
+.tab.active { background: var(--color-background-secondary); color: var(--color-text-primary); border-color: var(--color-border-primary); }
+.section { margin-bottom: 1.5rem; }
+.section-title { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+thead th { font-weight: 500; font-size: 11.5px; color: var(--color-text-secondary); text-align: left; padding: 6px 10px; background: var(--color-background-secondary); border-bottom: 0.5px solid var(--color-border-tertiary); }
+tbody tr { border-bottom: 0.5px solid var(--color-border-tertiary); }
+tbody tr:hover { background: var(--color-background-secondary); }
+td { padding: 8px 10px; vertical-align: middle; color: var(--color-text-primary); line-height: 1.4; }
+.param-name { font-weight: 500; }
+.param-unit { font-size: 11px; color: var(--color-text-secondary); display: block; margin-top: 1px; }
+.normal { color: var(--color-text-success); font-weight: 500; font-size: 12px; }
+.warning { color: var(--color-text-warning); font-weight: 500; font-size: 12px; }
+.critical { color: var(--color-text-danger); font-weight: 500; font-size: 12px; }
+.badge { display: inline-block; font-size: 10px; font-weight: 500; padding: 2px 7px; border-radius: 4px; }
+.badge-n { background: var(--color-background-success); color: var(--color-text-success); }
+.badge-w { background: var(--color-background-warning); color: var(--color-text-warning); }
+.badge-c { background: var(--color-background-danger); color: var(--color-text-danger); }
+.dtc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dtc-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 12px 14px; }
+.dtc-code { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--color-text-danger); margin-bottom: 4px; }
+.dtc-name { font-size: 12.5px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 3px; }
+.dtc-desc { font-size: 11.5px; color: var(--color-text-secondary); line-height: 1.5; }
+.dtc-sev { display: inline-block; font-size: 10px; font-weight: 500; padding: 2px 6px; border-radius: 4px; margin-top: 5px; }
+.panel { display: none; }
+.panel.active { display: block; }
+.loco-header { display: flex; align-items: center; gap: 12px; margin-bottom: 1.25rem; padding: 12px 16px; background: var(--color-background-secondary); border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-tertiary); }
+.loco-badge { font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 20px; }
+.loco-kz { background: #E6F1FB; color: #185FA5; }
+.loco-te { background: #EAF3DE; color: #3B6D11; }
+.loco-name { font-size: 15px; font-weight: 500; color: var(--color-text-primary); }
+.loco-sub { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+</style>
+<div class="root">
+  <div class="tabs">
+    <button class="tab active" onclick="showPanel('kz8a',this)">KZ8A · Alstom Prima T8</button>
+    <button class="tab" onclick="showPanel('te33a',this)">ТЭ33А · GE Evolution</button>
+  </div>
+
+  <!-- KZ8A Panel -->
+  <div id="panel-kz8a" class="panel active">
+    <div class="loco-header">
+      <div>
+        <div class="loco-badge loco-kz" style="display:inline-block;margin-bottom:5px;">Электровоз · 8 осей · 8000 кВт</div>
+        <div class="loco-name">KZ8A — Alstom Prima T8</div>
+        <div class="loco-sub">Система диагностики: Alstom AGATE™ · Питание: 25 кВ / 50 Гц</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">1. Тяговый агрегат — асинхронные ТЭД (8 шт.)</div>
+      <table>
+        <thead><tr><th>Параметр</th><th>Норма</th><th>Warning ⚠</th><th>Critical ✕</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="param-name">Температура обмотки статора</span><span class="param-unit">°C · датчик PT100 на каждый ТЭД</span></td>
+            <td class="normal">≤ 120 °C</td>
+            <td class="warning">121 – 140 °C</td>
+            <td class="critical">&gt; 155 °C → отключение оси</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Температура подшипников якоря</span><span class="param-unit">°C · 2 датчика на ТЭД</span></td>
+            <td class="normal">≤ 80 °C</td>
+            <td class="warning">81 – 95 °C</td>
+            <td class="critical">&gt; 110 °C → аварийная остановка</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Ток тягового двигателя</span><span class="param-unit">А · действующее значение</span></td>
+            <td class="normal">0 – 850 А</td>
+            <td class="warning">851 – 950 А</td>
+            <td class="critical">&gt; 1050 А → защита IGBT</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Температура IGBT-модуля (инвертор)</span><span class="param-unit">°C · на радиаторе модуля</span></td>
+            <td class="normal">≤ 70 °C</td>
+            <td class="warning">71 – 85 °C</td>
+            <td class="critical">&gt; 95 °C → блокировка инвертора</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Скорость вращения ротора ТЭД</span><span class="param-unit">об/мин · инкрементальный энкодер</span></td>
+            <td class="normal">0 – 4 100 об/мин</td>
+            <td class="warning">4 101 – 4 400</td>
+            <td class="critical">&gt; 4 600 → разгон</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">2. Тормозная система (пневматика)</div>
+      <table>
+        <thead><tr><th>Параметр</th><th>Норма</th><th>Warning ⚠</th><th>Critical ✕</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="param-name">Давление тормозной магистрали (ТМ)</span><span class="param-unit">кгс/см² · пьезодатчик DMP-331</span></td>
+            <td class="normal">4,8 – 5,2</td>
+            <td class="warning">4,3 – 4,7</td>
+            <td class="critical">&lt; 3,5 → экстренное торможение</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Давление главных резервуаров (ГР)</span><span class="param-unit">кгс/см² · 2 резервуара по 250 л</span></td>
+            <td class="normal">7,5 – 9,0</td>
+            <td class="warning">7,0 – 7,4</td>
+            <td class="critical">&lt; 6,0 → запрет отправления</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Давление в тормозных цилиндрах (ТЦ)</span><span class="param-unit">кгс/см² · при полном служебном</span></td>
+            <td class="normal">3,8 – 4,2</td>
+            <td class="warning">&lt; 3,5 (неполный отжим)</td>
+            <td class="critical">&gt; 4,5 → заклинивание</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Давление питательной магистрали (ПМ)</span><span class="param-unit">кгс/см² · от компрессора ВВ-3,5/10</span></td>
+            <td class="normal">8,5 – 10,0</td>
+            <td class="warning">8,0 – 8,4</td>
+            <td class="critical">&lt; 7,0 → останов компрессора</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">3. Электрика и контактная сеть</div>
+      <table>
+        <thead><tr><th>Параметр</th><th>Норма</th><th>Warning ⚠</th><th>Critical ✕</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="param-name">Напряжение контактной сети (U КС)</span><span class="param-unit">кВ · измерение через делитель ТН-25</span></td>
+            <td class="normal">21,5 – 29,0 кВ</td>
+            <td class="warning">19,0 – 21,4 / 29,1–30,5</td>
+            <td class="critical">&lt; 17,5 кВ или &gt; 31,5 кВ</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Ток пантографа (суммарный)</span><span class="param-unit">А · трансформатор тока ТТ-25</span></td>
+            <td class="normal">0 – 520 А</td>
+            <td class="warning">521 – 600 А</td>
+            <td class="critical">&gt; 650 А → защита ГВ</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Напряжение цепей управления (ЦУ)</span><span class="param-unit">В DC · бортовая сеть 110 В</span></td>
+            <td class="normal">100 – 125 В</td>
+            <td class="warning">90 – 99 / 126–135</td>
+            <td class="critical">&lt; 80 В → потеря управления</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Ток заряда АКБ</span><span class="param-unit">А · аккумуляторная батарея 110 В / 120 Ач</span></td>
+            <td class="normal">2 – 30 А</td>
+            <td class="warning">31 – 45 А (перегрев)</td>
+            <td class="critical">&gt; 55 А → обрыв зарядки</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">4. Энергопотребление (электровоз, без жидкого топлива)</div>
+      <table>
+        <thead><tr><th>Параметр</th><th>Норма</th><th>Warning ⚠</th><th>Critical ✕</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="param-name">Мощность на ободе колеса (суммарно)</span><span class="param-unit">кВт · расчёт из U и I всех ТЭД</span></td>
+            <td class="normal">0 – 8 000 кВт</td>
+            <td class="warning">8 001 – 8 400</td>
+            <td class="critical">&gt; 8 800 → перегрузка</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">КПД силовой цепи</span><span class="param-unit">% · онлайн-расчёт AGATE</span></td>
+            <td class="normal">≥ 89 %</td>
+            <td class="warning">85 – 88 %</td>
+            <td class="critical">&lt; 82 % → деградация инвертора</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Коды ошибок — система Alstom AGATE™</div>
+      <div class="dtc-grid">
+        <div class="dtc-card">
+          <div class="dtc-code">F-0112</div>
+          <div class="dtc-name">Overheat TED — Motor Winding Overtemperature</div>
+          <div class="dtc-desc">Температура обмотки ТЭД оси N превысила 155 °C более 5 с. Автоматическое отключение тяги по оси. Требует остывания до &lt;120 °C.</div>
+          <span class="dtc-sev badge-c badge">Critical</span>
+        </div>
+        <div class="dtc-card">
+          <div class="dtc-code">F-0231</div>
+          <div class="dtc-name">Inverter IGBT Overcurrent — Power Module Fault</div>
+          <div class="dtc-desc">Ток через ключ IGBT превысил Imax (1 050 А) или зафиксирован dI/dt &gt; 2 000 А/мс. Блокировка инвертора, сброс возможен через AGATE HMI.</div>
+          <span class="dtc-sev badge-c badge">Critical</span>
+        </div>
+        <div class="dtc-card">
+          <div class="dtc-code">F-0445</div>
+          <div class="dtc-name">Pantograph Arc Flash — Contact Loss &gt;200 ms</div>
+          <div class="dtc-desc">Пропадание тока КС более 200 мс при скорости &gt;20 км/ч. Зарегистрировано в Event Log с GPS-меткой. Уведомление КТСУ-дистанции.</div>
+          <span class="dtc-sev badge-w badge">Warning</span>
+        </div>
+        <div class="dtc-card">
+          <div class="dtc-code">F-0567</div>
+          <div class="dtc-name">Brake Pipe Pressure Drop — Rapid Pressure Loss</div>
+          <div class="dtc-desc">Скорость падения давления ТМ &gt;0,4 кгс/см²/с — признак разрыва. Автоматическое экстренное торможение. Тревога на GSM-R и КЛУБ-У.</div>
+          <span class="dtc-sev badge-c badge">Critical</span>
+        </div>
+        <div class="dtc-card">
+          <div class="dtc-code">W-0089</div>
+          <div class="dtc-name">Battery Charger High Current — Thermal Warning</div>
+          <div class="dtc-desc">Ток заряда АКБ стабильно превышает 45 А более 10 мин. Вероятна деградация ячеек или неисправность зарядного преобразователя. Плановое ТО.</div>
+          <span class="dtc-sev badge-w badge">Warning</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ТЭ33А Panel -->
+  <div id="panel-te33a" class="panel">
+    <div class="loco-header">
+      <div>
+        <div class="loco-badge loco-te" style="display:inline-block;margin-bottom:5px;">Тепловоз · 6 осей · 4 400 л.с.</div>
+        <div class="loco-name">ТЭ33А — GE Transportation Evolution Series</div>
+        <div class="loco-sub">Система диагностики: GE BrightStar™ · Дизель: GEVO-12 (12V250GEVO)</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">1. Дизельный двигатель GEVO-12</div>
+      <table>
+        <thead><tr><th>Параметр</th><th>Норма</th><th>Warning ⚠</th><th>Critical ✕</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="param-name">Давление масла (главная магистраль)</span><span class="param-unit">бар · датчик у маслонасоса, частота 10 Гц</span></td>
+            <td class="normal">3,8 – 6,5 бар</td>
+            <td class="warning">2,8 – 3,7 бар</td>
+            <td class="critical">&lt; 2,0 бар → глушение GEVO</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Температура охлаждающей жидкости</span><span class="param-unit">°C · 2 датчика: вход/выход радиатора</span></td>
+            <td class="normal">74 – 91 °C</td>
+            <td class="warning">92 – 98 °C</td>
+            <td class="critical">&gt; 102 °C → аварийный останов</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Давление наддува (турбокомпрессор)</span><span class="param-unit">бар (изб.) · датчик во впускном коллекторе</span></td>
+            <td class="normal">1,6 – 2,8 бар</td>
+            <td class="warning">&lt; 1,3 бар или &gt; 3,0</td>
+            <td class="critical">&lt; 0,9 бар → помпаж ТК</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Температура выхлопных газов (EGT)</span><span class="param-unit">°C · термопара К-типа на выходе ТК</span></td>
+            <td class="normal">420 – 580 °C</td>
+            <td class="warning">581 – 640 °C</td>
+            <td class="critical">&gt; 670 °C → риск повреждения ТК</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Частота вращения коленвала (n)</span><span class="param-unit">об/мин · индуктивный датчик</span></td>
+            <td class="normal">270 – 904 об/мин</td>
+            <td class="warning">905 – 960 (превышение)</td>
+            <td class="critical">&gt; 1 010 → разнос двигателя</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Уровень масла в картере</span><span class="param-unit">мм · поплавковый датчик, диапазон «мин/макс»</span></td>
+            <td class="normal">Норма (между рисками)</td>
+            <td class="warning">Ниже мин. на 15 мм</td>
+            <td class="critical">Ниже мин. на 30 мм → останов</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">2. Тормозная система (пневматика)</div>
+      <table>
+        <thead><tr><th>Параметр</th><th>Норма</th><th>Warning ⚠</th><th>Critical ✕</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="param-name">Давление тормозной магистрали (ТМ)</span><span class="param-unit">кгс/см² · клапан 483 (Wabtec 26-L)</span></td>
+            <td class="normal">5,0 – 5,4</td>
+            <td class="warning">4,4 – 4,9</td>
+            <td class="critical">&lt; 3,6 → экстренное</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Давление главных резервуаров (ГР)</span><span class="param-unit">кгс/см² · 2 × 350 л, компрессор WBO-5</span></td>
+            <td class="normal">7,5 – 9,5</td>
+            <td class="warning">7,0 – 7,4</td>
+            <td class="critical">&lt; 6,5 → запрет движения</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Давление в тормозных цилиндрах</span><span class="param-unit">кгс/см² · 6 осей, датчики на тележках</span></td>
+            <td class="normal">3,5 – 4,3</td>
+            <td class="warning">&lt; 3,0 или &gt; 4,8</td>
+            <td class="critical">&gt; 5,2 → заклинивание</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Давление системы динамического торм.</span><span class="param-unit">кгс/см² · воздух охлаждения тормозных резисторов</span></td>
+            <td class="normal">0,5 – 2,8</td>
+            <td class="warning">&lt; 0,4 при активном DB</td>
+            <td class="critical">&lt; 0,2 → отключение DB</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">3. Электрика тепловоза</div>
+      <table>
+        <thead><tr><th>Параметр</th><th>Норма</th><th>Warning ⚠</th><th>Critical ✕</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="param-name">Напряжение главного генератора (ГГ)</span><span class="param-unit">В DC · синхронный генератор, 6-позиционное управление</span></td>
+            <td class="normal">450 – 870 В</td>
+            <td class="warning">871 – 920 В</td>
+            <td class="critical">&gt; 960 В → защита ГГ</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Ток заряда АКБ (64 В / 600 Ач)</span><span class="param-unit">А · зарядный агрегат от вспомогательного генератора</span></td>
+            <td class="normal">5 – 50 А</td>
+            <td class="warning">51 – 70 А</td>
+            <td class="critical">&gt; 90 А → отключение ЗА</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Напряжение АКБ</span><span class="param-unit">В DC · при нейтральном ГГ</span></td>
+            <td class="normal">62 – 72 В</td>
+            <td class="warning">58 – 61 В</td>
+            <td class="critical">&lt; 54 В → потеря BrightStar</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">4. Топливная система</div>
+      <table>
+        <thead><tr><th>Параметр</th><th>Норма</th><th>Warning ⚠</th><th>Critical ✕</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="param-name">Мгновенный расход топлива</span><span class="param-unit">кг/ч · расходомер Coriolis F-Series</span></td>
+            <td class="normal">28 – 420 кг/ч (по позициям)</td>
+            <td class="warning">&gt; 460 кг/ч (&gt;5 мин)</td>
+            <td class="critical">&gt; 510 кг/ч → утечка / сбой ТНВД</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Уровень топлива в баке</span><span class="param-unit">% (4 000 л · ёмкость бака) · ультразвуковой датчик</span></td>
+            <td class="normal">15 – 100 %</td>
+            <td class="warning">10 – 14 % (~400 л)</td>
+            <td class="critical">&lt; 8 % → принудительный останов</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Давление топлива перед ТНВД</span><span class="param-unit">бар · шестерёнчатый насос предподачи</span></td>
+            <td class="normal">2,0 – 4,5 бар</td>
+            <td class="warning">1,5 – 1,9 бар</td>
+            <td class="critical">&lt; 1,0 бар → голодание ТНВД</td>
+          </tr>
+          <tr>
+            <td><span class="param-name">Температура топлива</span><span class="param-unit">°C · в топливном коллекторе</span></td>
+            <td class="normal">10 – 55 °C</td>
+            <td class="warning">56 – 65 °C</td>
+            <td class="critical">&gt; 70 °C → парообразование</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Коды ошибок — система GE BrightStar™</div>
+      <div class="dtc-grid">
+        <div class="dtc-card">
+          <div class="dtc-code">BS-003</div>
+          <div class="dtc-name">Low Lube Oil Pressure — Engine Protection Shutdown</div>
+          <div class="dtc-desc">Давление масла упало ниже 2,0 бар при n &gt; 400 об/мин. BrightStar инициирует мягкий останов за 10 с (без нагрузки), затем экстренное глушение.</div>
+          <span class="dtc-sev badge-c badge">Critical — EPS</span>
+        </div>
+        <div class="dtc-card">
+          <div class="dtc-code">BS-015</div>
+          <div class="dtc-name">High Coolant Temperature — Radiator Fan Fault</div>
+          <div class="dtc-desc">ОЖ &gt;98 °C при максимальных оборотах вентиляторов. Возможен отказ термостата или загрязнение секций радиатора. Снижение нагрузки до позиции 4.</div>
+          <span class="dtc-sev badge-w badge">Warning</span>
+        </div>
+        <div class="dtc-card">
+          <div class="dtc-code">BS-024</div>
+          <div class="dtc-name">Turbocharger Surge — Boost Pressure Instability</div>
+          <div class="dtc-desc">Амплитуда колебаний давления наддува &gt;0,3 бар за 200 мс — признак помпажа ТК. Автоматическое ограничение до позиции 6 и запись осциллограммы.</div>
+          <span class="dtc-sev badge-c badge">Critical</span>
+        </div>
+        <div class="dtc-card">
+          <div class="dtc-code">BS-037</div>
+          <div class="dtc-name">Fuel System Fault — Low Fuel Feed Pressure</div>
+          <div class="dtc-desc">Давление топлива перед ТНВД &lt;1,0 бар &gt;3 с. Возможна засорённость топливного фильтра или отказ насоса предподачи. Ограничение до позиции 2.</div>
+          <span class="dtc-sev badge-w badge">Warning</span>
+        </div>
+        <div class="dtc-card">
+          <div class="dtc-code">BS-051</div>
+          <div class="dtc-name">Battery Voltage Low — DC Bus Undervoltage</div>
+          <div class="dtc-desc">Напряжение АКБ &lt;54 В в течение &gt;30 с при работающем ГГ. BrightStar регистрирует вероятный отказ зарядного агрегата или межэлементное КЗ в батарее.</div>
+          <span class="dtc-sev badge-c badge">Critical</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function showPanel(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+</script>

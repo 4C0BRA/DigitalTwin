@@ -1,0 +1,99 @@
+/* RouteMap.css — Supplement A §3.2 */
+
+.route-map {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.route-map .card__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.route-map__name {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+/* ── Speed violation banner ─────────────────────────────────────────────── */
+.route-map__violation {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: rgba(239, 159, 39, 0.15);
+  border: 1px solid #EF9F27;
+  border-radius: 6px;
+  color: #EF9F27;
+  font-size: 12px;
+  font-weight: 700;
+  animation: violation-pulse 1s ease-in-out infinite;
+}
+
+@keyframes violation-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.5; }
+}
+
+/* ── SVG track ──────────────────────────────────────────────────────────── */
+.route-map__svg {
+  width: 100%;
+  height: auto;
+  min-height: 100px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--border);
+}
+
+/* ── Info bar ────────────────────────────────────────────────────────────── */
+.route-map__info-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: var(--surface-3);
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.route-map__info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.route-map__info-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.route-map__info-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+}
+
+.route-map__info-value--warn {
+  color: #EF9F27;
+}
+
+.route-map__info-sep {
+  width: 1px;
+  height: 28px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+.route-map__restriction {
+  color: #EF9F27;
+  font-size: 12px;
+  font-weight: 600;
+}

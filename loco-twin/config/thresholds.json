@@ -1,0 +1,266 @@
+{
+  "_meta": {
+    "version": "2.0.0",
+    "last_modified": "2026-04-04T19:43:00Z",
+    "modified_by": "admin",
+    "description": "Single source of truth for all HI thresholds. Changes apply within 1s — no recompilation required."
+  },
+  "hi_weights": {
+    "brake": 0.4,
+    "traction": 0.3,
+    "cooling": 0.18,
+    "electrical": 0.12,
+    "_note": "Must sum to 1.0. Weights per Whitepaper v2.0 §3.1 — brake is highest per PTE RF Art.236."
+  },
+  "ema_alpha": 0.15,
+  "_ema_note": "EMA smoothing factor for graph display only. τ ≈ 6.2s. HI always uses raw values.",
+  "trend_window_pts": 600,
+  "_trend_note": "OLS regression window. At 1Hz = 10 minutes of history. Welford O(1) incremental update.",
+  "kz8a": {
+    "_model": "Alstom Prima T8 — Electric locomotive, 8-axle, 25kV/50Hz",
+    "stator_temp": {
+      "_tier": "T1",
+      "_basis": "IEC 60034-1 Class F insulation. B10 life halved every 10°C above 140°C (Arrhenius).",
+      "normal_max_c": 120,
+      "warning_min_c": 121,
+      "degraded_min_c": 141,
+      "critical_min_c": 155
+    },
+    "bearing_temp": {
+      "_tier": "T2",
+      "_basis": "SKF/FAG sealed grease bearings at 3000-4500 RPM thermal limits.",
+      "normal_max_c": 80,
+      "warning_min_c": 81,
+      "critical_min_c": 110
+    },
+    "ted_current": {
+      "_tier": "T1",
+      "_basis": "Alstom AGATE rated parameters, Prima T8 series.",
+      "normal_max_a": 850,
+      "warning_min_a": 851,
+      "critical_min_a": 1050
+    },
+    "igbt_temp": {
+      "_tier": "T2",
+      "_basis": "Infineon HybridPACK Drive: Tj_max=175°C; heatsink 70-100°C below junction.",
+      "normal_max_c": 70,
+      "warning_min_c": 71,
+      "critical_min_c": 95
+    },
+    "rotor_speed": {
+      "_tier": "T2",
+      "_basis": "Derived: n = v/(π·d) at v=120km/h, d=1.25m → 4075 RPM max normal.",
+      "normal_max_rpm": 4100,
+      "warning_min_rpm": 4101,
+      "critical_min_rpm": 4600
+    },
+    "brake_pipe": {
+      "_tier": "T1",
+      "_basis": "PTE RF Section 10, RD 32 CT-889.",
+      "normal_min_kgf": 4.8,
+      "normal_max_kgf": 5.2,
+      "warning_min_kgf": 4.3,
+      "critical_min_kgf": 3.5,
+      "rupture_rate_kgf_per_s": 0.4,
+      "_kill_switch": "brake_pipe pressure < critical_min_kgf OR dp/dt > rupture_rate → brake_trip_event = TRUE → HI = 0, Grade E"
+    },
+    "main_reservoir": {
+      "_tier": "T1",
+      "_basis": "GOST 12747.",
+      "normal_min_kgf": 7.5,
+      "normal_max_kgf": 9.0,
+      "warning_min_kgf": 7.0,
+      "critical_min_kgf": 6.0
+    },
+    "brake_cylinder": {
+      "_tier": "T1",
+      "_basis": "RD 32 CT-889.",
+      "normal_min_kgf": 3.8,
+      "normal_max_kgf": 4.2,
+      "warning_min_kgf": 3.5,
+      "critical_max_kgf": 4.5
+    },
+    "catenary_voltage": {
+      "_tier": "T1",
+      "_basis": "GOST R 55176, EN 50160 for 25kV systems.",
+      "normal_min_kv": 21.5,
+      "normal_max_kv": 29.0,
+      "warning_min_kv": 19.0,
+      "warning_max_kv": 30.5,
+      "critical_min_kv": 17.5,
+      "critical_max_kv": 31.5
+    },
+    "pantograph_current": {
+      "_tier": "T2",
+      "_basis": "P = U·I → 520A at 25kV ≈ 13MW; 8MW rated + supply headroom.",
+      "normal_max_a": 520,
+      "warning_min_a": 521,
+      "critical_min_a": 650
+    },
+    "control_bus_voltage": {
+      "_tier": "T1",
+      "_basis": "IEC 60077-1 for 110V DC railway control systems.",
+      "normal_min_v": 100,
+      "normal_max_v": 125,
+      "warning_min_v": 90,
+      "warning_max_v": 135,
+      "critical_min_v": 80
+    },
+    "elec_drive_power": {
+      "_tier": "T1",
+      "_note": "P_elec = U_DC × I_DC. NOT wheel power. KZ8A rated traction 8MW.",
+      "normal_max_kw": 8000,
+      "warning_min_kw": 8001,
+      "critical_min_kw": 8800
+    },
+    "coolant_temp_warning_c": 92
+  },
+  "te33a": {
+    "_model": "GE Transportation Evolution Series — Diesel-electric, 6-axle, GEVO-12",
+    "oil_pressure": {
+      "_tier": "T1",
+      "_basis": "GE Transportation GEVO Maintenance Manual. EPS threshold 2.0 bar at n>400 RPM.",
+      "normal_min_bar": 3.8,
+      "normal_max_bar": 6.5,
+      "warning_min_bar": 2.8,
+      "critical_min_bar": 2.0
+    },
+    "coolant_temp": {
+      "_tier": "T1",
+      "_basis": "GE Transportation 12V250GEVO spec sheet.",
+      "normal_min_c": 74,
+      "normal_max_c": 91,
+      "warning_min_c": 92,
+      "critical_min_c": 102
+    },
+    "boost_pressure": {
+      "_tier": "T2",
+      "_basis": "TC thermodynamics: η_TC≈0.72, PR~3.5 at notch 8. Surge onset at PR<1.6.",
+      "normal_min_bar": 1.6,
+      "normal_max_bar": 2.8,
+      "warning_min_bar": 1.3,
+      "warning_max_bar": 3.0,
+      "critical_min_bar": 0.9
+    },
+    "egt": {
+      "_tier": "T2",
+      "_basis": "Diesel combustion thermodynamics: λ=1.8 at full load → adiabatic exhaust ≈680°C.",
+      "normal_min_c": 420,
+      "normal_max_c": 580,
+      "warning_min_c": 581,
+      "critical_min_c": 671
+    },
+    "crankshaft_speed": {
+      "_tier": "T1",
+      "_basis": "GE GEVO: idle=270 RPM, full load=904 RPM, overspeed trip=1010 RPM.",
+      "normal_min_rpm": 270,
+      "normal_max_rpm": 904,
+      "warning_min_rpm": 905,
+      "critical_min_rpm": 1010
+    },
+    "fuel_consumption": {
+      "_tier": "T2",
+      "_basis": "P_brake=3283kW@notch8; BSFC≈220g/kWh → 420kg/h max. 510kg/h = +21% anomaly.",
+      "normal_max_kgh": 420,
+      "warning_min_kgh": 460,
+      "critical_min_kgh": 510
+    },
+    "fuel_level": {
+      "_tier": "T3",
+      "_basis": "Calibrated from GE Maintenance Manual. Tank capacity: 4000L.",
+      "normal_min_pct": 15,
+      "warning_min_pct": 10,
+      "critical_min_pct": 8
+    },
+    "fuel_pressure": {
+      "_tier": "T3",
+      "_basis": "Gear pump pre-supply rated at ~3.0 bar. 1.0 bar = starvation risk.",
+      "normal_min_bar": 2.0,
+      "normal_max_bar": 4.5,
+      "warning_min_bar": 1.5,
+      "critical_min_bar": 1.0
+    },
+    "dc_link_voltage": {
+      "_tier": "T1",
+      "_basis": "GE Evolution series DC traction bus spec.",
+      "normal_min_v": 450,
+      "normal_max_v": 870,
+      "warning_min_v": 871,
+      "critical_min_v": 960,
+      "warning_max_v": 960,
+      "critical_max_v": 1050
+    },
+    "battery_voltage": {
+      "_tier": "T1",
+      "_basis": "GE BrightStar spec. 64V nominal lead-acid battery bank.",
+      "normal_min_v": 62,
+      "normal_max_v": 72,
+      "warning_min_v": 58,
+      "critical_min_v": 54
+    },
+    "brake_pipe": {
+      "_tier": "T1",
+      "_basis": "Wabtec 26-L valve specification.",
+      "normal_min_kgf": 5.0,
+      "normal_max_kgf": 5.4,
+      "warning_min_kgf": 4.4,
+      "critical_min_kgf": 3.6,
+      "rupture_rate_kgf_per_s": 0.4,
+      "_kill_switch": "Same as KZ8A — brake_trip_event triggers HI=0, Grade E"
+    },
+    "radiator_fan_speed": {
+      "_tier": "T3",
+      "_basis": "Analogous GE Dash-9/AC6000CW fan control curves.",
+      "normal_min_rpm": 400,
+      "normal_max_rpm": 1400,
+      "warning_min_rpm": 300,
+      "critical_min_rpm": 150,
+      "_condition": "warning/critical only applies when coolant_temp > 85°C"
+    },
+    "db_grid_temp": {
+      "_tier": "T2",
+      "_basis": "Ni-Cr alloy grid max rated temp: 600°C. 550°C = 90% of limit.",
+      "normal_max_c": 420,
+      "warning_min_c": 421,
+      "critical_min_c": 550
+    }
+  },
+  "grades": {
+    "A": {
+      "hi_min": 0.9,
+      "hi_max": 1.0,
+      "label_ru": "Исправен",
+      "color": "#5DCAA5"
+    },
+    "B": {
+      "hi_min": 0.75,
+      "hi_max": 0.89,
+      "label_ru": "Хорошее",
+      "color": "#97C459"
+    },
+    "C": {
+      "hi_min": 0.55,
+      "hi_max": 0.74,
+      "label_ru": "Удовлетворит.",
+      "color": "#FAC775"
+    },
+    "D": {
+      "hi_min": 0.3,
+      "hi_max": 0.54,
+      "label_ru": "Плохое",
+      "color": "#EF9F27"
+    },
+    "E": {
+      "hi_min": 0.0,
+      "hi_max": 0.29,
+      "label_ru": "Критично",
+      "color": "#E24B4A"
+    }
+  },
+  "trend_penalties": {
+    "_note": "If-else priority — mutually exclusive. Anti-accumulation per Whitepaper §3.5.",
+    "critical_within_5min": 0.12,
+    "warning_within_5min": 0.04,
+    "warning_within_15min": 0.02
+  }
+}

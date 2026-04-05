@@ -1,0 +1,168 @@
+version: "3.9"
+
+# =============================================================================
+# loco-twin — Docker Compose Stack
+# Supplement A §7.1 | Engineering Whitepaper v2.0
+#
+# Services:
+#   simulator  — Synthetic telemetry generator (KZ8A + TE33A, 1Hz per loco)
+#   broker     — WebSocket server + Health Index engine (ws://localhost:8765)
+#   api        — REST API + Swagger UI (http://localhost:8080/api/docs)
+#   db         — TimescaleDB for 72h telemetry history
+#   frontend   — React dashboard (http://localhost:3000)
+#
+# Quick start:
+#   cp .env.example .env && docker compose up --build -d
+# =============================================================================
+
+services:
+
+  # ── Telemetry Simulator ─────────────────────────────────────────────────────
+  # Generates realistic synthetic telemetry for KZ8A and TE33A.
+  # Injects fault scenarios: brake trips, thermal ramps, highload bursts.
+  simulator:
+    build:
+      context: ./services/simulator
+      dockerfile: Dockerfile
+    container_name: loco-simulator
+    environment:
+      - WS_BROKER_URL=ws://broker:${WS_PORT:-8765}/ws/ingest
+      - LOCO_COUNT=${LOCO_COUNT:-2}
+      - EMIT_RATE_HZ=${EMIT_RATE_HZ:-1}
+      - HIGHLOAD_MULTIPLIER=${HIGHLOAD_MULTIPLIER:-10}
+      - MSGPACK_ENABLED=${MSGPACK_ENABLED:-true}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    depends_on:
+      broker:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - loco-net
+
+  # ── WebSocket Broker + HI Engine ────────────────────────────────────────────
+  # Receives telemetry from simulator, computes Health Index in real-time,
+  # and broadcasts to all connected frontend clients.
+  # Hot-reloads thresholds.json via file-watcher (< 1s latency).
+  broker:
+    build:
+      context: ./services/broker
+      dockerfile: Dockerfile
+    container_name: loco-broker
+    ports:
+      - "${WS_PORT:-8765}:8765"       # WebSocket: ws://localhost:8765/ws/telemetry
+      - "8700:8700"                   # Internal health check endpoint
+    environment:
+      - THRESHOLD_CONFIG=/config/thresholds.json
+      - WS_PORT=8765
+      - WS_PING_INTERVAL_S=${WS_PING_INTERVAL_S:-15}
+      - MSGPACK_ENABLED=${MSGPACK_ENABLED:-true}
+      - WS_COMPRESSION_ENABLED=${WS_COMPRESSION_ENABLED:-true}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - ./config:/config:ro           # thresholds.json — read-only mount, hot-reload via inotify
+      - broker-logs:/var/log/broker
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8700/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+    networks:
+      - loco-net
+
+  # ── REST API + Swagger UI ───────────────────────────────────────────────────
+  # OpenAPI 3.0 spec served at /api/docs
+  # Endpoints: /health, /auth/token, /telemetry/{id}/history,
+  #            /telemetry/{id}/export, /thresholds (GET+PATCH), /events
+  api:
+    build:
+      context: ./services/api
+      dockerfile: Dockerfile
+    container_name: loco-api
+    ports:
+      - "${API_PORT:-8080}:8080"      # REST: http://localhost:8080/api/v2
+                                      # Swagger: http://localhost:8080/api/docs
+    environment:
+      - DATABASE_URL=postgresql://${DB_USER:-twin}:${DB_PASSWORD}@db:5432/${DB_NAME:-telemetry}
+      - JWT_SECRET=${JWT_SECRET}
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+      - DISPATCHER_USERNAME=${DISPATCHER_USERNAME:-dispatcher01}
+      - DISPATCHER_PASSWORD=${DISPATCHER_PASSWORD}
+      - THRESHOLD_CONFIG=/config/thresholds.json
+      - EXPORT_MAX_WINDOW_H=${EXPORT_MAX_WINDOW_H:-24}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - ./config:/config:rw           # PATCH /thresholds writes back to this file
+    depends_on:
+      db:
+        condition: service_healthy
+      broker:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/v2/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - loco-net
+
+  # ── TimescaleDB ─────────────────────────────────────────────────────────────
+  # Time-series PostgreSQL for 72-hour telemetry history.
+  # Hypertable: telemetry_frames, partitioned by event_time_ms.
+  # Compression policy: auto-compress chunks older than 1 hour.
+  db:
+    image: timescale/timescaledb:latest-pg15
+    container_name: loco-db
+    environment:
+      - POSTGRES_DB=${DB_NAME:-telemetry}
+      - POSTGRES_USER=${DB_USER:-twin}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-twin} -d ${DB_NAME:-telemetry}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - loco-net
+
+  # ── Frontend (React Dashboard) ──────────────────────────────────────────────
+  # Driver-first UX: HI widget passes "Glance Test" (readable in 0.5s).
+  # Includes: replay (900-frame ring buffer), top-5 factors, map route, export.
+  # WebSocket client with exponential backoff + stale-data overlay.
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_URL=${VITE_API_URL:-http://localhost:8080/api/v2}
+        - VITE_WS_URL=${VITE_WS_URL:-ws://localhost:8765/ws/telemetry}
+    container_name: loco-frontend
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"   # Dashboard: http://localhost:3000
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - loco-net
+
+# ── Networks ────────────────────────────────────────────────────────────────
+networks:
+  loco-net:
+    driver: bridge
+
+# ── Volumes ─────────────────────────────────────────────────────────────────
+volumes:
+  pgdata:
+    name: loco-twin-pgdata
+  broker-logs:
+    name: loco-twin-broker-logs

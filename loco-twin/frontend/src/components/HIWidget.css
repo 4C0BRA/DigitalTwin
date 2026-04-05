@@ -1,0 +1,146 @@
+.hi-widget {
+  --widget-color: #5DCAA5;
+  --widget-bg: #1A3D2B;
+  --widget-border: #2D6E4E;
+
+  background: var(--widget-bg);
+  border: 1.5px solid var(--widget-border);
+  border-radius: 16px;
+  padding: 16px;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.4s ease, border-color 0.4s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Grade E: pulsing glow border */
+.hi-widget--critical {
+  animation: hi-critical-pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes hi-critical-pulse {
+  from { border-color: #7A0000; box-shadow: 0 0 0 0 rgba(226, 75, 74, 0); }
+  to   { border-color: #E24B4A; box-shadow: 0 0 20px 4px rgba(226, 75, 74, 0.35); }
+}
+
+/* Stale: amber border indicator — §6.3 */
+.hi-widget--stale {
+  border-color: #EF9F27 !important;
+  animation: hi-stale-pulse 2s ease-in-out infinite alternate;
+}
+
+@keyframes hi-stale-pulse {
+  from { box-shadow: 0 0 0 0 rgba(239, 159, 39, 0); }
+  to   { box-shadow: 0 0 12px 3px rgba(239, 159, 39, 0.3); }
+}
+
+/* Critical banner — §0.2: full-width, blood-red */
+.hi-widget__critical-banner {
+  background: linear-gradient(135deg, #5A0000, #3D0000);
+  color: #FF6666;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: 1px solid #8A0000;
+  animation: banner-flash 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes banner-flash {
+  from { opacity: 0.85; }
+  to   { opacity: 1.0; filter: brightness(1.15); }
+}
+
+.hi-widget__body {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.hi-widget__gauge-wrap {
+  flex-shrink: 0;
+  width: 140px;
+}
+
+.hi-widget__gauge-svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.hi-widget__status {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hi-widget__status-primary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hi-widget__icon {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.hi-widget__label {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+}
+
+/* Recommended action — §0.3: plain Russian, one sentence */
+.hi-widget__action {
+  background: rgba(0,0,0,0.25);
+  border-left: 3px solid var(--widget-border);
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.hi-widget__action-label {
+  display: block;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-text-muted);
+  margin-bottom: 2px;
+}
+
+.hi-widget__action-text {
+  display: block;
+  color: #E8ECF4;
+  font-weight: 500;
+}
+
+.hi-widget__action--ok {
+  color: #5DCAA5 !important;
+  border-left-color: #2D6E4E;
+  font-size: 0.8rem;
+}
+
+/* Stale badge — §6.3 */
+.hi-widget__stale-badge {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  background: rgba(239, 159, 39, 0.15);
+  border: 1px solid #EF9F27;
+  color: #EF9F27;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: 4px;
+}

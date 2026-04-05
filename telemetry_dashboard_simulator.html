@@ -1,0 +1,329 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.r{padding:.5rem 0;font-family:var(--font-sans)}
+.card{background:var(--color-background-primary);border:.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:12px 14px;margin-bottom:12px}
+.ct{font-size:11px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+.row{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.met{flex:1;min-width:90px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:8px 10px}
+.ml{font-size:10px;color:var(--color-text-secondary);margin-bottom:3px}
+.mv{font-size:18px;font-weight:500;color:var(--color-text-primary)}
+.mv.ok{color:var(--color-text-success)}
+.mv.warn{color:var(--color-text-warning)}
+.mv.crit{color:var(--color-text-danger)}
+.badge{display:inline-block;font-size:10px;font-weight:500;padding:2px 8px;border-radius:4px}
+.bdg-ok{background:var(--color-background-success);color:var(--color-text-success)}
+.bdg-w{background:var(--color-background-warning);color:var(--color-text-warning)}
+.bdg-c{background:var(--color-background-danger);color:var(--color-text-danger)}
+.slrow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.slrow label{font-size:12px;color:var(--color-text-secondary);min-width:130px}
+.slrow .val{font-size:12px;font-weight:500;color:var(--color-text-primary);min-width:42px;text-align:right}
+.slrow input{flex:1}
+.btn{padding:7px 14px;font-size:12px;font-weight:500;cursor:pointer;border:.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);color:var(--color-text-primary);background:transparent;transition:background .15s}
+.btn:hover{background:var(--color-background-secondary)}
+.btn.danger{border-color:var(--color-border-danger);color:var(--color-text-danger)}
+.btn.danger:hover{background:var(--color-background-danger)}
+.btn.active-pulse{border-color:var(--color-border-danger);color:var(--color-text-danger);background:var(--color-background-danger)}
+.pipe-row{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:11px}
+.pipe-bar{flex:1;height:8px;background:var(--color-background-secondary);border-radius:4px;overflow:hidden}
+.pipe-fill{height:100%;border-radius:4px;transition:width .3s,background .3s}
+.lgd{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px;font-size:11px;color:var(--color-text-secondary)}
+.lgd span{display:flex;align-items:center;gap:4px}
+.lgd .sq{width:10px;height:10px;border-radius:2px;display:inline-block}
+.json-box{font-family:var(--font-mono);font-size:11px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px;line-height:1.7;color:var(--color-text-primary);border:.5px solid var(--color-border-tertiary)}
+.json-key{color:#185FA5}
+.json-val{color:#3B6D11}
+.json-str{color:#993C1D}
+.json-num{color:#854F0B}
+.size-badge{font-size:10px;font-weight:500;padding:2px 8px;border-radius:4px;margin-left:8px;background:var(--color-background-info);color:var(--color-text-info)}
+</style>
+
+<div class="r">
+
+<div class="row">
+  <div class="met"><div class="ml">Входящий поток</div><div class="mv" id="mv-raw">0 /с</div></div>
+  <div class="met"><div class="ml">После batch (250 мс)</div><div class="mv" id="mv-batch">0 /с</div></div>
+  <div class="met"><div class="ml">UI обновления</div><div class="mv" id="mv-ui">0 /с</div></div>
+  <div class="met"><div class="ml">UI lag</div><div class="mv ok" id="mv-lag">0 мс</div></div>
+  <div class="met"><div class="ml">Dropped frames</div><div class="mv ok" id="mv-drop">0</div></div>
+</div>
+
+<div class="card">
+  <div class="ct">Управление симуляцией</div>
+  <div class="slrow">
+    <label>Входящий поток (сигн/с)</label>
+    <input type="range" min="10" max="2000" value="200" step="10" id="sl-rate" oninput="updateSim()">
+    <span class="val" id="sv-rate">200</span>
+  </div>
+  <div class="slrow">
+    <label>Batch window (мс)</label>
+    <input type="range" min="50" max="1000" value="250" step="50" id="sl-batch" oninput="updateSim()">
+    <span class="val" id="sv-batch">250</span>
+  </div>
+  <div class="slrow">
+    <label>rAF throttle (кадров/с)</label>
+    <input type="range" min="4" max="60" value="20" step="2" id="sl-fps" oninput="updateSim()">
+    <span class="val" id="sv-fps">20</span>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+    <button class="btn danger" id="btn-spike" onclick="triggerSpike()">Всплеск ×10</button>
+    <button class="btn" onclick="resetSim()">Сброс</button>
+    <button class="btn" onclick="sendPrompt('Объясни детально механику backpressure в Kafka для телеметрии локомотива')">Backpressure ↗</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="ct">Pipeline нагрузка</div>
+  <div class="pipe-row">
+    <span style="min-width:120px;color:var(--color-text-secondary)">Kafka consumer</span>
+    <div class="pipe-bar"><div class="pipe-fill" id="pipe-kafka" style="width:25%;background:var(--color-background-success)"></div></div>
+    <span id="pipe-kafka-txt" style="min-width:36px;text-align:right;font-size:11px;color:var(--color-text-secondary)">25%</span>
+  </div>
+  <div class="pipe-row">
+    <span style="min-width:120px;color:var(--color-text-secondary)">Batch buffer</span>
+    <div class="pipe-bar"><div class="pipe-fill" id="pipe-batch" style="width:12%;background:var(--color-background-success)"></div></div>
+    <span id="pipe-batch-txt" style="min-width:36px;text-align:right;font-size:11px;color:var(--color-text-secondary)">12%</span>
+  </div>
+  <div class="pipe-row">
+    <span style="min-width:120px;color:var(--color-text-secondary)">WS отправка</span>
+    <div class="pipe-bar"><div class="pipe-fill" id="pipe-ws" style="width:8%;background:var(--color-background-success)"></div></div>
+    <span id="pipe-ws-txt" style="min-width:36px;text-align:right;font-size:11px;color:var(--color-text-secondary)">8%</span>
+  </div>
+  <div class="pipe-row">
+    <span style="min-width:120px;color:var(--color-text-secondary)">UI render (rAF)</span>
+    <div class="pipe-bar"><div class="pipe-fill" id="pipe-ui" style="width:6%;background:var(--color-background-success)"></div></div>
+    <span id="pipe-ui-txt" style="min-width:36px;text-align:right;font-size:11px;color:var(--color-text-secondary)">6%</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="ct">График 1 — тяга и движение (рекомендация: Line + sparkline)</div>
+  <div class="lgd">
+    <span><span class="sq" style="background:#378ADD"></span>Скорость (км/ч)</span>
+    <span><span class="sq" style="background:#D85A30"></span>Тяга (кН)</span>
+    <span><span class="sq" style="background:#5DCAA5"></span>Позиция КМ</span>
+  </div>
+  <div style="position:relative;width:100%;height:160px"><canvas id="chartTrac"></canvas></div>
+</div>
+
+<div class="card">
+  <div class="ct">График 2 — расход ресурсов (рекомендация: Stacked area)</div>
+  <div class="lgd">
+    <span><span class="sq" style="background:#EF9F27"></span>Топливо (кг/ч)</span>
+    <span><span class="sq" style="background:#7F77DD"></span>Охл. жидкость T° (×10)</span>
+    <span><span class="sq" style="background:#E24B4A"></span>Ток ТЭД (А/10)</span>
+  </div>
+  <div style="position:relative;width:100%;height:160px"><canvas id="chartRes"></canvas></div>
+</div>
+
+<div class="card">
+  <div class="ct">Структура JSON-пакета телеметрии <span class="size-badge" id="json-size">~310 байт</span></div>
+  <div class="json-box" id="json-box">
+<span class="json-key">{</span>
+  <span class="json-key">"v"</span>: <span class="json-num">2</span>,
+  <span class="json-key">"lid"</span>: <span class="json-str">"KZ8A-042"</span>,
+  <span class="json-key">"ts"</span>: <span class="json-num" id="jts">1720000000</span>,
+  <span class="json-key">"dt"</span>: <span class="json-num">250</span>,
+  <span class="json-key">"d"</span>: {
+    <span class="json-key">"sp"</span>: <span class="json-num" id="jspd">84</span>,
+    <span class="json-key">"tr"</span>: <span class="json-num" id="jtr">312</span>,
+    <span class="json-key">"km"</span>: <span class="json-num" id="jkm">3</span>,
+    <span class="json-key">"bp"</span>: <span class="json-num" id="jbp">49</span>,
+    <span class="json-key">"gp"</span>: <span class="json-num" id="jgp">85</span>,
+    <span class="json-key">"fu"</span>: <span class="json-num" id="jfu">256</span>,
+    <span class="json-key">"ct"</span>: <span class="json-num" id="jct">875</span>,
+    <span class="json-key">"ta"</span>: [<span class="json-num" id="jta">118,121,119,117,122,120,116,118</span>],
+    <span class="json-key">"hi"</span>: <span class="json-num" id="jhi">0.921</span>,
+    <span class="json-key">"hg"</span>: <span class="json-str" id="jhg">A</span>
+  },
+  <span class="json-key">"alr"</span>: []
+<span class="json-key">}</span>
+  </div>
+  <div style="margin-top:8px;font-size:11px;color:var(--color-text-secondary)">
+    Поля: <code>v</code>=версия · <code>lid</code>=id локо · <code>ts</code>=Unix timestamp · <code>dt</code>=batch окно мс · <code>d</code>=данные (short keys) · <code>ta</code>=массив ТЭД усреднённых за batch · <code>hi</code>=Health Index · <code>hg</code>=grade · <code>alr</code>=алерты
+  </div>
+</div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const N = 60;
+let tracData = { sp: [], tr: [], km: [] };
+let resData = { fu: [], ct: [], ta: [] };
+let labels = [];
+let tick = 0;
+let spikeLeft = 0;
+let droppedFrames = 0;
+
+for (let i = 0; i < N; i++) {
+  labels.push('');
+  tracData.sp.push(70 + Math.sin(i * 0.15) * 15 + Math.random() * 4);
+  tracData.tr.push(280 + Math.sin(i * 0.1 + 1) * 60 + Math.random() * 10);
+  tracData.km.push(3 + Math.sin(i * 0.08) * 1.5 + Math.random() * 0.3);
+  resData.fu.push(220 + Math.sin(i * 0.12) * 50 + Math.random() * 8);
+  resData.ct.push(82 + Math.sin(i * 0.07 + 0.5) * 8 + Math.random() * 2);
+  resData.ta.push(115 + Math.sin(i * 0.1 + 2) * 10 + Math.random() * 3);
+}
+
+const chartOpts = (yLabel) => ({
+  responsive: true, maintainAspectRatio: false, animation: false,
+  plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false } },
+  scales: {
+    x: { ticks: { display: false }, grid: { display: false } },
+    y: { ticks: { font: { size: 10 }, color: '#888780', maxTicksLimit: 5 }, grid: { color: 'rgba(136,135,128,.1)' }, border: { display: false } }
+  },
+  elements: { point: { radius: 0 }, line: { tension: 0.35 } }
+});
+
+const ctTrac = document.getElementById('chartTrac');
+const ctRes = document.getElementById('chartRes');
+
+const chartTrac = new Chart(ctTrac, {
+  type: 'line',
+  data: {
+    labels: [...labels],
+    datasets: [
+      { label: 'Скорость', data: [...tracData.sp], borderColor: '#378ADD', borderWidth: 2, fill: false },
+      { label: 'Тяга', data: tracData.tr.map(v => v / 4), borderColor: '#D85A30', borderWidth: 1.5, fill: false, borderDash: [4, 2] },
+      { label: 'Позиция', data: tracData.km.map(v => v * 20), borderColor: '#5DCAA5', borderWidth: 1.5, fill: false }
+    ]
+  },
+  options: chartOpts('')
+});
+
+const chartRes = new Chart(ctRes, {
+  type: 'line',
+  data: {
+    labels: [...labels],
+    datasets: [
+      { label: 'Топливо', data: [...resData.fu], borderColor: '#EF9F27', backgroundColor: 'rgba(239,159,39,.12)', borderWidth: 2, fill: true },
+      { label: 'T° охл.', data: resData.ct.map(v => v * 2.5), borderColor: '#7F77DD', backgroundColor: 'rgba(127,119,221,.08)', borderWidth: 1.5, fill: true },
+      { label: 'Ток ТЭД', data: resData.ta.map(v => v * 1.8), borderColor: '#E24B4A', backgroundColor: 'rgba(226,75,74,.06)', borderWidth: 1.5, fill: true }
+    ]
+  },
+  options: chartOpts('')
+});
+
+let baseRate = 200;
+let batchMs = 250;
+let targetFps = 20;
+
+function updateSim() {
+  baseRate = parseInt(document.getElementById('sl-rate').value);
+  batchMs = parseInt(document.getElementById('sl-batch').value);
+  targetFps = parseInt(document.getElementById('sl-fps').value);
+  document.getElementById('sv-rate').textContent = baseRate;
+  document.getElementById('sv-batch').textContent = batchMs;
+  document.getElementById('sv-fps').textContent = targetFps;
+}
+
+function setPipe(id, pct, suffix) {
+  const p = Math.min(100, pct);
+  const el = document.getElementById('pipe-' + id);
+  const tx = document.getElementById('pipe-' + id + '-txt');
+  el.style.width = p + '%';
+  const bg = p < 50 ? 'var(--color-background-success)' : p < 80 ? 'var(--color-background-warning)' : 'var(--color-background-danger)';
+  el.style.background = bg;
+  tx.textContent = Math.round(p) + '%';
+}
+
+function setMv(id, val, unit, thresh) {
+  const el = document.getElementById('mv-' + id);
+  el.textContent = val + ' ' + unit;
+  el.className = 'mv' + (thresh === 'ok' ? ' ok' : thresh === 'warn' ? ' warn' : thresh === 'crit' ? ' crit' : '');
+}
+
+let frameCount = 0;
+function triggerSpike() {
+  spikeLeft = 80;
+  const btn = document.getElementById('btn-spike');
+  btn.classList.add('active-pulse');
+  setTimeout(() => btn.classList.remove('active-pulse'), 4000);
+}
+function resetSim() {
+  spikeLeft = 0;
+  droppedFrames = 0;
+  document.getElementById('sl-rate').value = 200;
+  document.getElementById('sl-batch').value = 250;
+  document.getElementById('sl-fps').value = 20;
+  updateSim();
+}
+
+setInterval(() => {
+  tick++;
+  frameCount++;
+
+  const spikeMult = spikeLeft > 0 ? (spikeLeft > 60 ? 10 : spikeLeft > 30 ? 6 : 3) : 1;
+  if (spikeLeft > 0) spikeLeft--;
+
+  const raw = baseRate * spikeMult;
+  const batched = Math.ceil(1000 / batchMs);
+  const uiUpdates = Math.min(targetFps, batched);
+
+  const kafkaPct = Math.min(98, (raw / 2000) * 100);
+  const batchPct = Math.min(98, (raw / batchMs) / 4);
+  const wsPct = Math.min(98, batched / 10 * 5);
+  const uiPct = Math.min(98, (uiUpdates / 60) * 100);
+
+  const lag = Math.round(batchMs / 2 + (raw > 1000 ? (raw - 1000) / 50 : 0));
+  const dropped = raw > 1500 ? Math.floor((raw - 1500) / 200) : 0;
+  droppedFrames += dropped;
+
+  setPipe('kafka', kafkaPct);
+  setPipe('batch', batchPct);
+  setPipe('ws', wsPct);
+  setPipe('ui', uiPct);
+
+  setMv('raw', raw, '/с', raw > 1000 ? 'warn' : 'ok');
+  setMv('batch', batched, '/с', '');
+  setMv('ui', uiUpdates, '/с', '');
+
+  const lagClass = lag < 300 ? 'ok' : lag < 500 ? 'warn' : 'crit';
+  setMv('lag', lag, 'мс', lagClass);
+  setMv('drop', droppedFrames, '', droppedFrames > 0 ? 'warn' : 'ok');
+
+  const sp = 70 + Math.sin(tick * 0.15) * 15 + (Math.random() - 0.5) * 3;
+  const tr = 280 + Math.sin(tick * 0.1 + 1) * 60 + (Math.random() - 0.5) * 8;
+  const km = 3 + Math.sin(tick * 0.08) * 1.5 + (Math.random() - 0.5) * 0.2;
+  const fu = 220 + Math.sin(tick * 0.12) * 50 + (Math.random() - 0.5) * 5;
+  const ct = 82 + Math.sin(tick * 0.07 + 0.5) * 8 + (Math.random() - 0.5) * 1.5;
+  const ta = 115 + Math.sin(tick * 0.1 + 2) * 10 + (Math.random() - 0.5) * 2;
+
+  chartTrac.data.datasets[0].data.push(sp);
+  chartTrac.data.datasets[1].data.push(tr / 4);
+  chartTrac.data.datasets[2].data.push(km * 20);
+  chartTrac.data.labels.push('');
+  if (chartTrac.data.datasets[0].data.length > N) {
+    chartTrac.data.datasets.forEach(ds => ds.data.shift());
+    chartTrac.data.labels.shift();
+  }
+  chartTrac.update('none');
+
+  chartRes.data.datasets[0].data.push(fu);
+  chartRes.data.datasets[1].data.push(ct * 2.5);
+  chartRes.data.datasets[2].data.push(ta * 1.8);
+  chartRes.data.labels.push('');
+  if (chartRes.data.datasets[0].data.length > N) {
+    chartRes.data.datasets.forEach(ds => ds.data.shift());
+    chartRes.data.labels.shift();
+  }
+  chartRes.update('none');
+
+  document.getElementById('jts').textContent = Math.floor(Date.now() / 1000);
+  document.getElementById('jspd').textContent = Math.round(sp);
+  document.getElementById('jtr').textContent = Math.round(tr);
+  document.getElementById('jkm').textContent = km.toFixed(1);
+  document.getElementById('jbp').textContent = (49 + (Math.random() - 0.5)).toFixed(1);
+  document.getElementById('jgp').textContent = (85 + (Math.random() - 0.5) * 2).toFixed(1);
+  document.getElementById('jfu').textContent = Math.round(fu);
+  document.getElementById('jct').textContent = Math.round(ct * 10);
+  const taArr = Array.from({length: 8}, () => Math.round(ta + (Math.random() - 0.5) * 4));
+  document.getElementById('jta').textContent = taArr.join(',');
+  const hi = (0.88 + Math.sin(tick * 0.05) * 0.08).toFixed(3);
+  document.getElementById('jhi').textContent = hi;
+  document.getElementById('jhg').textContent = parseFloat(hi) > 0.9 ? 'A' : 'B';
+  document.getElementById('json-size').textContent = '~' + (290 + taArr.length * 4) + ' байт';
+
+}, 300);
+</script>

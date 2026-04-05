@@ -1,0 +1,2 @@
+websockets>=11.0
+# watchdog>=4.0.0  # optional — broker uses async poll instead, no extra dep needed

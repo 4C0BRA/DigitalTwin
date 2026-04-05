@@ -1,0 +1,418 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.root{padding:.5rem 0;font-family:var(--font-sans)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:14px 16px}
+.card-title{font-size:11px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px}
+.metric{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px;text-align:center}
+.metric-label{font-size:11px;color:var(--color-text-secondary);margin-bottom:4px}
+.metric-val{font-size:22px;font-weight:500;color:var(--color-text-primary)}
+.grade-box{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:var(--border-radius-lg);padding:16px;min-height:90px}
+.grade-letter{font-size:52px;font-weight:500;line-height:1}
+.grade-label{font-size:12px;margin-top:4px}
+.slider-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.slider-label{font-size:12px;color:var(--color-text-primary);min-width:90px;font-weight:500}
+.slider-label small{display:block;font-size:10px;color:var(--color-text-secondary);font-weight:400}
+.slider-row input[type=range]{flex:1}
+.slider-val{font-size:12px;font-weight:500;min-width:36px;text-align:right;color:var(--color-text-primary)}
+.bar-track{height:6px;border-radius:3px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);margin-top:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;transition:width .3s,background .3s}
+.formula-box{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 14px;font-family:var(--font-mono);font-size:11.5px;color:var(--color-text-secondary);line-height:1.8;margin-bottom:10px}
+.formula-box span{color:var(--color-text-primary);font-weight:500}
+.badge{display:inline-block;font-size:10px;font-weight:500;padding:2px 7px;border-radius:4px}
+.badge-kill{background:var(--color-background-danger);color:var(--color-text-danger)}
+.badge-trend{background:var(--color-background-warning);color:var(--color-text-warning)}
+.badge-ok{background:var(--color-background-success);color:var(--color-text-success)}
+.alerts{min-height:36px;margin-top:8px}
+.alert-item{font-size:11.5px;padding:5px 10px;border-radius:var(--border-radius-md);margin-bottom:4px;border-left:2px solid}
+.alert-crit{background:var(--color-background-danger);color:var(--color-text-danger);border-color:var(--color-border-danger)}
+.alert-warn{background:var(--color-background-warning);color:var(--color-text-warning);border-color:var(--color-border-warning)}
+.alert-trend{background:var(--color-background-info);color:var(--color-text-info);border-color:var(--color-border-info)}
+.weight-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px}
+.weight-seg{height:8px;border-radius:2px;transition:width .3s}
+.kill-btn{width:100%;padding:8px;font-size:12px;font-weight:500;cursor:pointer;border:0.5px solid var(--color-border-danger);border-radius:var(--border-radius-md);color:var(--color-text-danger);background:var(--color-background-danger);transition:opacity .2s}
+.kill-btn.active{opacity:.5}
+.reset-btn{width:100%;padding:8px;font-size:12px;font-weight:500;cursor:pointer;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);color:var(--color-text-secondary);background:transparent;margin-top:6px}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.toggle-track{position:relative;width:32px;height:18px;background:var(--color-border-secondary);border-radius:9px;transition:background .2s;display:inline-block;cursor:pointer;flex-shrink:0}
+.toggle-track.on{background:var(--color-text-warning)}
+.toggle-knob{position:absolute;top:2px;left:2px;width:14px;height:14px;background:#fff;border-radius:50%;transition:transform .2s;pointer-events:none}
+.toggle-track.on .toggle-knob{transform:translateX(14px)}
+.scale-row{display:flex;gap:4px;margin-bottom:10px}
+.scale-seg{flex:1;height:24px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;opacity:.35;transition:opacity .3s,transform .3s}
+.scale-seg.active{opacity:1;transform:scaleY(1.2)}
+</style>
+
+<div class="root">
+
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:14px">
+  <div class="metric"><div class="metric-label">Health Index</div><div class="metric-val" id="hi-num">--</div></div>
+  <div class="metric"><div class="metric-label">Балл (0–100)</div><div class="metric-val" id="hi-pct">--</div></div>
+  <div class="metric"><div class="metric-label">Штраф тренда</div><div class="metric-val" id="trend-pen" style="color:var(--color-text-warning)">−0</div></div>
+  <div class="metric"><div class="metric-label">Kill switch</div><div class="metric-val" id="kill-status" style="font-size:13px;padding-top:4px">—</div></div>
+</div>
+
+<div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:14px">
+  <div style="flex:2">
+    <div class="scale-row">
+      <div class="scale-seg" id="seg-e" style="background:#E24B4A;color:#791F1F">E</div>
+      <div class="scale-seg" id="seg-d" style="background:#EF9F27;color:#633806">D</div>
+      <div class="scale-seg" id="seg-c" style="background:#FAC775;color:#854F0B">C</div>
+      <div class="scale-seg" id="seg-b" style="background:#97C459;color:#27500A">B</div>
+      <div class="scale-seg" id="seg-a" style="background:#5DCAA5;color:#085041">A</div>
+    </div>
+    <div style="height:6px;border-radius:3px;background:var(--color-background-secondary);overflow:hidden;margin-bottom:14px">
+      <div id="hi-bar" style="height:100%;border-radius:3px;width:90%;background:#5DCAA5;transition:width .4s,background .4s"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Параметры групп (скользите для симуляции)</div>
+
+      <div class="slider-row">
+        <div class="slider-label">Тормоза<small>w = 0.40</small></div>
+        <input type="range" min="0" max="100" value="95" id="sl-brake" step="1" oninput="calc()">
+        <span class="slider-val" id="sv-brake">95</span>
+      </div>
+      <div class="bar-track"><div id="bar-brake" class="bar-fill" style="width:95%;background:var(--color-background-success)"></div></div>
+
+      <div style="margin-top:10px" class="slider-row">
+        <div class="slider-label">Тяга/ТЭД<small>w = 0.30</small></div>
+        <input type="range" min="0" max="100" value="88" id="sl-trac" step="1" oninput="calc()">
+        <span class="slider-val" id="sv-trac">88</span>
+      </div>
+      <div class="bar-track"><div id="bar-trac" class="bar-fill" style="width:88%;background:var(--color-background-success)"></div></div>
+
+      <div style="margin-top:10px" class="slider-row">
+        <div class="slider-label">Охлаждение<small>w = 0.18</small></div>
+        <input type="range" min="0" max="100" value="82" id="sl-cool" step="1" oninput="calc()">
+        <span class="slider-val" id="sv-cool">82</span>
+      </div>
+      <div class="bar-track"><div id="bar-cool" class="bar-fill" style="width:82%;background:var(--color-background-success)"></div></div>
+
+      <div style="margin-top:10px" class="slider-row">
+        <div class="slider-label">Электрика<small>w = 0.12</small></div>
+        <input type="range" min="0" max="100" value="91" id="sl-elec" step="1" oninput="calc()">
+        <span class="slider-val" id="sv-elec">91</span>
+      </div>
+      <div class="bar-track"><div id="bar-elec" class="bar-fill" style="width:91%;background:var(--color-background-success)"></div></div>
+    </div>
+  </div>
+
+  <div style="flex:1;display:flex;flex-direction:column;gap:10px">
+    <div class="grade-box" id="grade-box" style="background:var(--color-background-success)">
+      <div class="grade-letter" id="grade-letter" style="color:var(--color-text-success)">A</div>
+      <div class="grade-label" id="grade-label" style="color:var(--color-text-success)">Исправен</div>
+    </div>
+    <div class="card" style="padding:12px">
+      <div class="card-title" style="margin-bottom:8px">Экстренные сценарии</div>
+      <button class="kill-btn" id="kill-btn" onclick="toggleKill()">Критический отказ тормозов</button>
+      <button class="reset-btn" onclick="resetAll()">Сбросить всё</button>
+    </div>
+    <div class="card" style="padding:12px">
+      <div class="toggle-row">
+        <span style="font-size:12px;font-weight:500">Тренд: рост T° охл.</span>
+        <div class="toggle-track" id="trend-tog" onclick="toggleTrend()"><div class="toggle-knob"></div></div>
+      </div>
+      <div style="font-size:11px;color:var(--color-text-secondary)">Симулирует медленный рост температуры (+1.2 °C/мин) с предсказанием выхода в Warning через 7 мин</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid2" style="margin-bottom:14px">
+  <div class="card">
+    <div class="card-title">Алгоритм расчёта</div>
+    <div class="formula-box">
+      <span>s(v)</span> = нормализованный балл параметра [0..1]<br>
+      <span>H_sys</span> = Σ(w_i · s_i) / Σw_i<br>
+      <span>HI_raw</span> = 0.40·H_тормоза + 0.30·H_тяга<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; + 0.18·H_охл + 0.12·H_элек<br>
+      <span>Δtrend</span> = Σ штрафов за предсказанные выходы<br>
+      <span>HI</span> = max(0, HI_raw − Δtrend)
+    </div>
+    <div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:8px">Нормализация s(v):</div>
+    <svg width="100%" viewBox="0 0 300 56" style="margin-bottom:6px">
+      <rect x="0" y="16" width="60" height="22" rx="4" fill="#FCEBEB" stroke="#F09595" stroke-width="0.5"/>
+      <text x="30" y="31" text-anchor="middle" font-size="10" fill="#A32D2D">Critical=0</text>
+      <rect x="62" y="8" width="54" height="38" rx="4" fill="#FAEEDA" stroke="#FAC775" stroke-width="0.5"/>
+      <text x="89" y="27" text-anchor="middle" font-size="10" fill="#854F0B">Warning</text>
+      <text x="89" y="39" text-anchor="middle" font-size="9" fill="#854F0B">0.5–1.0</text>
+      <rect x="118" y="2" width="64" height="52" rx="4" fill="#EAF3DE" stroke="#97C459" stroke-width="0.5"/>
+      <text x="150" y="25" text-anchor="middle" font-size="10" fill="#27500A">Normal</text>
+      <text x="150" y="38" text-anchor="middle" font-size="9" fill="#27500A">s = 1.0</text>
+      <rect x="184" y="8" width="54" height="38" rx="4" fill="#FAEEDA" stroke="#FAC775" stroke-width="0.5"/>
+      <text x="211" y="27" text-anchor="middle" font-size="10" fill="#854F0B">Warning</text>
+      <text x="211" y="39" text-anchor="middle" font-size="9" fill="#854F0B">0.5–1.0</text>
+      <rect x="240" y="16" width="60" height="22" rx="4" fill="#FCEBEB" stroke="#F09595" stroke-width="0.5"/>
+      <text x="270" y="31" text-anchor="middle" font-size="10" fill="#A32D2D">Critical=0</text>
+    </svg>
+    <div style="font-size:11px;color:var(--color-text-secondary)">Линейная интерполяция внутри каждой зоны</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Kill switch — механика обнуления</div>
+    <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:10px;line-height:1.6">
+      Kill switch активируется, если <strong style="color:var(--color-text-primary)">любой</strong> параметр группы «Тормоза» достиг критического порога. HI мгновенно обнуляется независимо от состояния остальных систем.
+    </div>
+    <div class="formula-box" style="font-size:11px">
+      <span>if</span> ∃ s_тормоза_i = 0: <span>HI ← 0</span>, grade ← E<br>
+      <span>elif</span> ∃ s_иное_i = 0: <span>HI ← min(HI, 0.29)</span><br>
+      <span>else</span>: HI = расчётное значение
+    </div>
+    <div style="font-size:11px;color:var(--color-text-secondary);line-height:1.5">Обоснование: согласно ПТЭ и ГОСТ 31652, неисправность тормозной системы является абсолютным запретом на движение. Индекс не может быть «частично хорошим» при отказе тормозов.</div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:14px">
+  <div class="card-title">Проактивный тренд-детектор (скользящее окно 10 мин)</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px">
+    <div class="metric"><div class="metric-label">Наклон тренда T°</div><div class="metric-val" id="slope-val" style="font-size:16px">+0.0 °C/мин</div></div>
+    <div class="metric"><div class="metric-label">Прогноз T° через 5 мин</div><div class="metric-val" id="pred-val" style="font-size:16px">-- °C</div></div>
+    <div class="metric"><div class="metric-label">TTW (Time to Warning)</div><div class="metric-val" id="ttw-val" style="font-size:16px">-- мин</div></div>
+  </div>
+  <div style="position:relative;width:100%;height:160px"><canvas id="trendChart"></canvas></div>
+  <div style="display:flex;gap:16px;margin-top:8px;font-size:11px;color:var(--color-text-secondary)">
+    <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#378ADD;display:inline-block"></span>Температура OЖ (°C)</span>
+    <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#EF9F27;display:inline-block"></span>Warning порог (92°C)</span>
+    <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#E24B4A;display:inline-block"></span>Critical порог (102°C)</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">Активные алерты</div>
+  <div class="alerts" id="alerts"><div style="font-size:12px;color:var(--color-text-secondary)">Нет активных предупреждений</div></div>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+let killActive = false;
+let trendActive = false;
+let trendTimer = null;
+let trendData = [];
+let trendTime = 0;
+const WARN_TEMP = 92;
+const CRIT_TEMP = 102;
+const BASE_TEMP = 82;
+let chart;
+
+function paramScore(pct) {
+  const v = pct / 100;
+  if (v >= 0.7) return 1.0;
+  if (v >= 0.5) return 0.5 + (v - 0.5) / 0.2 * 0.5;
+  if (v >= 0.2) return (v - 0.2) / 0.3 * 0.5;
+  return 0;
+}
+
+function calc() {
+  const br = parseInt(document.getElementById('sl-brake').value);
+  const tr = parseInt(document.getElementById('sl-trac').value);
+  const co = parseInt(document.getElementById('sl-cool').value);
+  const el = parseInt(document.getElementById('sl-elec').value);
+
+  document.getElementById('sv-brake').textContent = br;
+  document.getElementById('sv-trac').textContent = tr;
+  document.getElementById('sv-cool').textContent = co;
+  document.getElementById('sv-elec').textContent = el;
+
+  const sb = paramScore(br), st = paramScore(tr), sc = paramScore(co), se = paramScore(el);
+
+  const barColor = (s) => s >= 0.7 ? 'var(--color-background-success)' : s >= 0.5 ? 'var(--color-background-warning)' : 'var(--color-background-danger)';
+  document.getElementById('bar-brake').style.width = br + '%';
+  document.getElementById('bar-brake').style.background = barColor(sb);
+  document.getElementById('bar-trac').style.width = tr + '%';
+  document.getElementById('bar-trac').style.background = barColor(st);
+  document.getElementById('bar-cool').style.width = co + '%';
+  document.getElementById('bar-cool').style.background = barColor(sc);
+  document.getElementById('bar-elec').style.width = el + '%';
+  document.getElementById('bar-elec').style.background = barColor(se);
+
+  let hiRaw = 0.40 * sb + 0.30 * st + 0.18 * sc + 0.12 * se;
+
+  let trendPenalty = 0;
+  if (trendActive) {
+    const slope = getTrendSlope();
+    const predTemp = getCurrentTemp() + slope * 5;
+    if (predTemp >= WARN_TEMP && getCurrentTemp() < WARN_TEMP) trendPenalty += 0.04;
+    if (predTemp >= CRIT_TEMP) trendPenalty += 0.08;
+  }
+
+  let hi = Math.max(0, hiRaw - trendPenalty);
+  let killTriggered = false;
+
+  if (killActive || sb === 0) {
+    hi = 0;
+    killTriggered = true;
+  } else if (st === 0 || sc === 0 || se === 0) {
+    hi = Math.min(hi, 0.29);
+  }
+
+  const hiPct = Math.round(hi * 100);
+  document.getElementById('hi-num').textContent = hi.toFixed(3);
+  document.getElementById('hi-pct').textContent = hiPct;
+  document.getElementById('trend-pen').textContent = '−' + Math.round(trendPenalty * 100);
+  document.getElementById('kill-status').textContent = killTriggered ? 'АКТИВЕН' : '—';
+  document.getElementById('kill-status').style.color = killTriggered ? 'var(--color-text-danger)' : 'var(--color-text-secondary)';
+
+  let grade, gradeLabel, gbg, gtc;
+  if (hi >= 0.90) { grade='A'; gradeLabel='Исправен'; gbg='var(--color-background-success)'; gtc='var(--color-text-success)'; }
+  else if (hi >= 0.75) { grade='B'; gradeLabel='Хорошее'; gbg='var(--color-background-success)'; gtc='var(--color-text-success)'; }
+  else if (hi >= 0.55) { grade='C'; gradeLabel='Удовлетворит.'; gbg='var(--color-background-warning)'; gtc='var(--color-text-warning)'; }
+  else if (hi >= 0.30) { grade='D'; gradeLabel='Плохое'; gbg='var(--color-background-danger)'; gtc='var(--color-text-danger)'; }
+  else { grade='E'; gradeLabel='Критично'; gbg='var(--color-background-danger)'; gtc='var(--color-text-danger)'; }
+
+  document.getElementById('grade-letter').textContent = grade;
+  document.getElementById('grade-label').textContent = gradeLabel;
+  document.getElementById('grade-box').style.background = gbg;
+  document.getElementById('grade-letter').style.color = gtc;
+  document.getElementById('grade-label').style.color = gtc;
+
+  const barC = hi >= 0.75 ? '#5DCAA5' : hi >= 0.55 ? '#EF9F27' : '#E24B4A';
+  document.getElementById('hi-bar').style.width = hiPct + '%';
+  document.getElementById('hi-bar').style.background = barC;
+
+  ['a','b','c','d','e'].forEach(g => document.getElementById('seg-'+g).classList.remove('active'));
+  document.getElementById('seg-'+grade.toLowerCase()).classList.add('active');
+
+  updateAlerts(sb, st, sc, se, killTriggered, trendPenalty);
+}
+
+function updateAlerts(sb, st, sc, se, kill, tpen) {
+  const box = document.getElementById('alerts');
+  let html = '';
+  if (kill) html += '<div class="alert-item alert-crit">Kill switch: критический отказ тормозной системы — HI = 0, движение запрещено</div>';
+  if (!kill && sb < 0.5) html += '<div class="alert-item alert-crit">Тормоза: параметр в критической зоне — s = ' + sb.toFixed(2) + '</div>';
+  if (st < 0.7) html += '<div class="alert-item alert-warn">Тяга: параметр в Warning-зоне — s = ' + st.toFixed(2) + '</div>';
+  if (sc < 0.7) html += '<div class="alert-item alert-warn">Охлаждение: параметр в Warning-зоне — s = ' + sc.toFixed(2) + '</div>';
+  if (se < 0.7) html += '<div class="alert-item alert-warn">Электрика: параметр в Warning-зоне — s = ' + se.toFixed(2) + '</div>';
+  if (trendActive && tpen > 0) {
+    const ttw = getTTW();
+    html += '<div class="alert-item alert-trend">Тренд-детектор: T° охл. жидкости растёт +' + getTrendSlope().toFixed(1) + ' °C/мин — вход в Warning через ~' + (ttw > 0 ? ttw.toFixed(0) : '&lt;1') + ' мин. Штраф: −' + Math.round(tpen*100) + ' п.</div>';
+  }
+  box.innerHTML = html || '<div style="font-size:12px;color:var(--color-text-secondary)">Нет активных предупреждений</div>';
+}
+
+function toggleKill() {
+  killActive = !killActive;
+  const btn = document.getElementById('kill-btn');
+  btn.textContent = killActive ? 'Снять критический отказ тормозов' : 'Критический отказ тормозов';
+  btn.classList.toggle('active', killActive);
+  calc();
+}
+
+function resetAll() {
+  killActive = false;
+  if (trendActive) toggleTrend();
+  document.getElementById('kill-btn').textContent = 'Критический отказ тормозов';
+  document.getElementById('kill-btn').classList.remove('active');
+  document.getElementById('sl-brake').value = 95;
+  document.getElementById('sl-trac').value = 88;
+  document.getElementById('sl-cool').value = 82;
+  document.getElementById('sl-elec').value = 91;
+  resetTrendData();
+  calc();
+}
+
+let trendSlopePerSec = 1.2 / 60;
+function getCurrentTemp() {
+  if (trendData.length === 0) return BASE_TEMP;
+  return trendData[trendData.length - 1];
+}
+function getTrendSlope() {
+  if (!trendActive || trendData.length < 2) return 0;
+  return trendSlopePerSec * 60;
+}
+function getTTW() {
+  const cur = getCurrentTemp();
+  const slope = getTrendSlope();
+  if (slope <= 0) return Infinity;
+  return (WARN_TEMP - cur) / slope;
+}
+
+function resetTrendData() {
+  trendTime = 0;
+  trendData = Array(20).fill(BASE_TEMP);
+  if (chart) {
+    chart.data.datasets[0].data = [...trendData];
+    chart.data.labels = trendData.map((_,i) => i === 19 ? '0мин' : '');
+    chart.update('none');
+  }
+}
+
+function toggleTrend() {
+  trendActive = !trendActive;
+  const tog = document.getElementById('trend-tog');
+  tog.classList.toggle('on', trendActive);
+  if (trendActive) {
+    startTrend();
+  } else {
+    if (trendTimer) clearInterval(trendTimer);
+    resetTrendData();
+    document.getElementById('slope-val').textContent = '+0.0 °C/мин';
+    document.getElementById('pred-val').textContent = '-- °C';
+    document.getElementById('ttw-val').textContent = '-- мин';
+    calc();
+  }
+}
+
+function startTrend() {
+  resetTrendData();
+  trendTimer = setInterval(() => {
+    trendTime++;
+    const cur = getCurrentTemp();
+    const next = Math.min(cur + trendSlopePerSec * 3, 106);
+    trendData.push(next);
+    if (trendData.length > 40) trendData.shift();
+
+    const slope = getTrendSlope();
+    const pred = Math.min(next + slope * 5, 110);
+    const ttw = getTTW();
+
+    document.getElementById('slope-val').textContent = '+' + slope.toFixed(1) + ' °C/мин';
+    document.getElementById('pred-val').textContent = pred.toFixed(1) + ' °C';
+    document.getElementById('ttw-val').textContent = ttw < 999 ? ttw.toFixed(1) + ' мин' : '> 30 мин';
+
+    if (chart) {
+      chart.data.datasets[0].data = [...trendData];
+      const totalMin = trendData.length * 3 / 60;
+      chart.data.labels = trendData.map((_, i) => {
+        const m = i * 3 / 60;
+        return (m % 1 < 0.05 && m > 0) ? Math.round(m) + 'м' : '';
+      });
+      chart.update('none');
+    }
+
+    const coolPct = parseInt(document.getElementById('sl-cool').value);
+    if (next >= CRIT_TEMP && coolPct > 30) {
+      document.getElementById('sl-cool').value = 30;
+    } else if (next >= WARN_TEMP && coolPct > 55) {
+      document.getElementById('sl-cool').value = Math.max(55, coolPct - 2);
+    }
+    calc();
+  }, 800);
+}
+
+window.addEventListener('load', () => {
+  resetTrendData();
+  chart = new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+      labels: trendData.map(() => ''),
+      datasets: [
+        { label: 'T° ОЖ', data: [...trendData], borderColor: '#378ADD', borderWidth: 2, pointRadius: 0, tension: 0.3, fill: false },
+        { label: 'Warning', data: trendData.map(() => WARN_TEMP), borderColor: '#EF9F27', borderWidth: 1, borderDash: [4,3], pointRadius: 0 },
+        { label: 'Critical', data: trendData.map(() => CRIT_TEMP), borderColor: '#E24B4A', borderWidth: 1, borderDash: [4,3], pointRadius: 0 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { min: 70, max: 110, ticks: { font: { size: 10 }, color: '#888780' }, grid: { color: 'rgba(136,135,128,.15)' } },
+        x: { ticks: { font: { size: 10 }, color: '#888780' }, grid: { display: false } }
+      },
+      animation: false
+    }
+  });
+  calc();
+});
+</script>

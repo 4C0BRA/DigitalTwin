@@ -1,0 +1,96 @@
+/* LocoSelector.css — §0.1 Glance Test certified tab bar */
+
+.loco-selector {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 var(--space-sm);
+  flex-shrink: 0;
+}
+
+.loco-selector__tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: rgba(255,255,255,0.03);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  transition: all var(--transition-fast);
+  min-width: 120px;
+  overflow: hidden;
+}
+
+.loco-selector__tab:hover {
+  border-color: var(--color-border-active);
+  background: rgba(255,255,255,0.06);
+  color: var(--color-text-primary);
+}
+
+.loco-selector__tab--active {
+  border-color: rgba(93,202,165,0.35);
+  background: rgba(93,202,165,0.08);
+  color: var(--color-text-primary);
+}
+
+.loco-selector__tab--stale {
+  opacity: 0.6;
+  filter: saturate(0.5);
+}
+
+/* Bottom active bar */
+.loco-selector__active-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--color-success);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+
+/* Grade dot */
+.loco-selector__grade-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: background var(--transition-med);
+  box-shadow: 0 0 6px currentColor;
+}
+
+/* Model name */
+.loco-selector__model {
+  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  flex: 1;
+}
+
+/* HI value */
+.loco-selector__hi {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  min-width: 24px;
+  text-align: right;
+}
+
+/* Speed */
+.loco-selector__speed {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.loco-selector__tab--active .loco-selector__speed {
+  color: var(--color-text-secondary);
+}
